@@ -1,13 +1,31 @@
-<!doctype html>
-<html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Default Popup Title</title>
-    <meta name="manifest.type" content="browser_action" />
-  </head>
-  <body>
-    <div id="app"></div>
-    <script type="module" src="./main.ts"></script>
-  </body>
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8" />
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <div id="app">
+    <div id="loading">Parsing article...</div>
+    <div id="preview" hidden>
+      <h2 id="article-title"></h2>
+      <p id="article-excerpt"></p>
+    </div>
+    <div id="auth" hidden>
+      <input type="email" id="email-input" placeholder="your@email.com" />
+      <button id="send-code-btn">Send verification code</button>
+      <div id="code-step" hidden>
+        <input type="text" id="code-input" placeholder="6-digit code" maxlength="6" />
+        <button id="verify-btn">Verify</button>
+      </div>
+    </div>
+    <div id="ready" hidden>
+      <p>Sending to <strong id="user-email"></strong></p>
+      <button id="send-btn">Send to my email</button>
+    </div>
+    <div id="status" hidden></div>
+    <div id="error" hidden></div>
+  </div>
+  <script type="module" src="./main.ts"></script>
+</body>
 </html>

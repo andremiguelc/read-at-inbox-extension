@@ -1,24 +1,150 @@
 import './style.css';
-import typescriptLogo from '@/assets/typescript.svg';
-import wxtLogo from '/wxt.svg';
-import { setupCounter } from '@/components/counter';
 
-document.querySelector<HTMLDivElement>('#app')!.innerHTML = `
-  <div>
-    <a href="https://wxt.dev" target="_blank">
-      <img src="${wxtLogo}" class="logo" alt="WXT logo" />
-    </a>
-    <a href="https://www.typescriptlang.org/" target="_blank">
-      <img src="${typescriptLogo}" class="logo vanilla" alt="TypeScript logo" />
-    </a>
-    <h1>WXT + TypeScript</h1>
-    <div class="card">
-      <button id="counter" type="button"></button>
-    </div>
-    <p class="read-the-docs">
-      Click on the WXT and TypeScript logos to learn more
-    </p>
-  </div>
-`;
+const $ = (id: string) => document.getElementById(id)!;
 
-setupCounter(document.querySelector<HTMLButtonElement>('#counter')!);
+const loadingEl = $('loading');
+const previewEl = $('preview');
+const titleEl = $('article-title');
+const excerptEl = $('article-excerpt');
+const authEl = $('auth');
+const emailInput = $('email-input') as HTMLInputElement;
+const sendCodeBtn = $('send-code-btn') as HTMLButtonElement;
+const codeStep = $('code-step');
+const codeInput = $('code-input') as HTMLInputElement;
+const verifyBtn = $('verify-btn') as HTMLButtonElement;
+const readyEl = $('ready');
+const userEmailEl = $('user-email');
+const sendBtn = $('send-btn') as HTMLButtonElement;
+const statusEl = $('status');
+const errorEl = $('error');
+
+let currentArticle: any = null;
+let currentToken: string | null = null;
+
+function showError(msg: string) {
+  errorEl.textContent = msg;
+  errorEl.hidden = false;
+  statusEl.hidden = true;
+}
+
+function showStatus(msg: string) {
+  statusEl.textContent = msg;
+  statusEl.hidden = false;
+  errorEl.hidden = true;
+}
+
+function showAuthFlow() {
+  authEl.hidden = false;
+  readyEl.hidden = true;
+  codeStep.hidden = true;
+  emailInput.value = '';
+  codeInput.value = '';
+}
+
+function showReadyState(email: string) {
+  authEl.hidden = true;
+  readyEl.hidden = false;
+  userEmailEl.textContent = email;
+}
+
+async function init() {
+  // Parse the current page's article
+  const parseResult = await browser.runtime.sendMessage({ type: 'PARSE_ARTICLE' });
+
+  loadingEl.hidden = true;
+
+  if (parseResult.error) {
+    showError(parseResult.error);
+    return;
+  }
+
+  currentArticle = parseResult.article;
+  titleEl.textContent = currentArticle.title || 'Untitled';
+  excerptEl.textContent = currentArticle.excerpt || '';
+  previewEl.hidden = false;
+
+  // Check for existing auth
+  const stored = await browser.storage.local.get(['token', 'email']) as { token?: string; email?: string };
+  if (stored.token && stored.email) {
+    currentToken = stored.token;
+    showReadyState(stored.email);
+  } else {
+    showAuthFlow();
+  }
+}
+
+sendCodeBtn.addEventListener('click', async () => {
+  const email = emailInput.value.trim();
+  if (!email) return;
+
+  sendCodeBtn.disabled = true;
+  sendCodeBtn.textContent = 'Sending...';
+  errorEl.hidden = true;
+
+  const result = await browser.runtime.sendMessage({ type: 'SEND_CODE', email });
+
+  sendCodeBtn.disabled = false;
+  sendCodeBtn.textContent = 'Send verification code';
+
+  if (result.error) {
+    showError(result.error);
+    return;
+  }
+
+  codeStep.hidden = false;
+  codeInput.focus();
+});
+
+verifyBtn.addEventListener('click', async () => {
+  const email = emailInput.value.trim();
+  const code = codeInput.value.trim();
+  if (!email || !code) return;
+
+  verifyBtn.disabled = true;
+  verifyBtn.textContent = 'Verifying...';
+  errorEl.hidden = true;
+
+  const result = await browser.runtime.sendMessage({ type: 'VERIFY_CODE', email, code });
+
+  verifyBtn.disabled = false;
+  verifyBtn.textContent = 'Verify';
+
+  if (result.error) {
+    showError(result.error);
+    return;
+  }
+
+  currentToken = result.token;
+  showReadyState(email);
+});
+
+sendBtn.addEventListener('click', async () => {
+  if (!currentArticle || !currentToken) return;
+
+  sendBtn.disabled = true;
+  sendBtn.textContent = 'Sending...';
+  errorEl.hidden = true;
+  statusEl.hidden = true;
+
+  const result = await browser.runtime.sendMessage({
+    type: 'SEND_ARTICLE',
+    article: currentArticle,
+    token: currentToken,
+  });
+
+  sendBtn.disabled = false;
+  sendBtn.textContent = 'Send to my email';
+
+  if (result.error) {
+    showError(result.error);
+    if (result.authExpired) {
+      currentToken = null;
+      showAuthFlow();
+    }
+    return;
+  }
+
+  showStatus('Article sent! Check your inbox.');
+});
+
+init();

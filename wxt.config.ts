@@ -1,4 +1,10 @@
 import { defineConfig } from 'wxt';
 
-// See https://wxt.dev/api/config.html
-export default defineConfig({});
+export default defineConfig({
+  manifest: {
+    name: 'Read Later',
+    version: '1.0.0',
+    description: 'Send articles to your email for distraction-free reading.',
+    permissions: ['activeTab', 'storage', 'scripting'],
+  },
+});
