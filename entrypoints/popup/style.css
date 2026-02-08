@@ -97,3 +97,18 @@ button:disabled {
 #code-step {
   margin-top: 8px;
 }
+
+#already-sent p {
+  color: #2e7d32;
+  margin-bottom: 8px;
+}
+
+#resend-btn {
+  background: #f5f5f5;
+  color: #555;
+  border: 1px solid #ddd;
+}
+
+#resend-btn:hover {
+  background: #eee;
+}

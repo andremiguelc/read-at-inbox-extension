@@ -12,6 +12,9 @@ const sendCodeBtn = $('send-code-btn') as HTMLButtonElement;
 const codeStep = $('code-step');
 const codeInput = $('code-input') as HTMLInputElement;
 const verifyBtn = $('verify-btn') as HTMLButtonElement;
+const alreadySentEl = $('already-sent');
+const sentEmailEl = $('sent-email');
+const resendBtn = $('resend-btn') as HTMLButtonElement;
 const readyEl = $('ready');
 const userEmailEl = $('user-email');
 const sendBtn = $('send-btn') as HTMLButtonElement;
@@ -50,7 +53,15 @@ function showAuthFlow(pendingEmail?: string) {
 function showReadyState(email: string) {
   authEl.hidden = true;
   readyEl.hidden = false;
+  alreadySentEl.hidden = true;
   userEmailEl.textContent = email;
+}
+
+function showAlreadySent(email: string) {
+  authEl.hidden = true;
+  readyEl.hidden = true;
+  alreadySentEl.hidden = false;
+  sentEmailEl.textContent = email;
 }
 
 async function init() {
@@ -70,7 +81,21 @@ async function init() {
   previewEl.hidden = false;
 
   // Check for existing auth
-  const stored = await browser.storage.local.get(['token', 'email', 'pendingEmail']) as { token?: string; email?: string; pendingEmail?: string };
+  const stored = await browser.storage.local.get(['token', 'email', 'pendingEmail', 'sentArticles']) as {
+    token?: string;
+    email?: string;
+    pendingEmail?: string;
+    sentArticles?: Record<string, string>;
+  };
+
+  // Check if this article was already sent
+  const articleUrl = currentArticle.url;
+  if (stored.token && stored.email && stored.sentArticles?.[articleUrl]) {
+    currentToken = stored.token;
+    showAlreadySent(stored.email);
+    return;
+  }
+
   if (stored.token && stored.email) {
     currentToken = stored.token;
     showReadyState(stored.email);
@@ -128,6 +153,13 @@ verifyBtn.addEventListener('click', async () => {
   showReadyState(email);
 });
 
+resendBtn.addEventListener('click', async () => {
+  const stored = await browser.storage.local.get('email') as { email?: string };
+  if (stored.email) {
+    showReadyState(stored.email);
+  }
+});
+
 sendBtn.addEventListener('click', async () => {
   if (!currentArticle || !currentToken) return;
 
@@ -154,7 +186,13 @@ sendBtn.addEventListener('click', async () => {
     return;
   }
 
+  // Track this article as sent
+  const { sentArticles = {} } = await browser.storage.local.get('sentArticles') as { sentArticles?: Record<string, string> };
+  sentArticles[currentArticle.url] = new Date().toISOString();
+  await browser.storage.local.set({ sentArticles });
+
   showStatus('Article sent! Check your inbox.');
+  showAlreadySent((await browser.storage.local.get('email') as { email: string }).email);
 });
 
 init();
