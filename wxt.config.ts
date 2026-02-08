@@ -7,4 +7,9 @@ export default defineConfig({
     description: 'Send articles to your email for distraction-free reading.',
     permissions: ['activeTab', 'storage', 'scripting'],
   },
+  dev: {
+    server: {
+      port: 3100,
+    },
+  },
 });

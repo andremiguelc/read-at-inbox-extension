@@ -33,12 +33,18 @@ function showStatus(msg: string) {
   errorEl.hidden = true;
 }
 
-function showAuthFlow() {
+function showAuthFlow(pendingEmail?: string) {
   authEl.hidden = false;
   readyEl.hidden = true;
-  codeStep.hidden = true;
-  emailInput.value = '';
-  codeInput.value = '';
+  if (pendingEmail) {
+    emailInput.value = pendingEmail;
+    codeStep.hidden = false;
+    codeInput.focus();
+  } else {
+    codeStep.hidden = true;
+    emailInput.value = '';
+    codeInput.value = '';
+  }
 }
 
 function showReadyState(email: string) {
@@ -64,10 +70,12 @@ async function init() {
   previewEl.hidden = false;
 
   // Check for existing auth
-  const stored = await browser.storage.local.get(['token', 'email']) as { token?: string; email?: string };
+  const stored = await browser.storage.local.get(['token', 'email', 'pendingEmail']) as { token?: string; email?: string; pendingEmail?: string };
   if (stored.token && stored.email) {
     currentToken = stored.token;
     showReadyState(stored.email);
+  } else if (stored.pendingEmail) {
+    showAuthFlow(stored.pendingEmail);
   } else {
     showAuthFlow();
   }
@@ -91,6 +99,7 @@ sendCodeBtn.addEventListener('click', async () => {
     return;
   }
 
+  await browser.storage.local.set({ pendingEmail: email });
   codeStep.hidden = false;
   codeInput.focus();
 });
@@ -115,6 +124,7 @@ verifyBtn.addEventListener('click', async () => {
   }
 
   currentToken = result.token;
+  await browser.storage.local.remove('pendingEmail');
   showReadyState(email);
 });
 
