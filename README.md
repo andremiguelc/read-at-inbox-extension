@@ -16,7 +16,7 @@ npm run dev
 
 WXT opens a Chrome window with the extension loaded and watches for file changes.
 
-Requires the backend API running at `http://localhost:3000`.
+Requires the backend API running at `http://localhost:3330`.
 
 ## Build
 
