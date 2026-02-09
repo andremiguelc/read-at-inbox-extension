@@ -41,9 +41,13 @@ function showAuthFlow(pendingEmail?: string) {
   readyEl.hidden = true;
   if (pendingEmail) {
     emailInput.value = pendingEmail;
+    emailInput.hidden = true;
+    sendCodeBtn.hidden = true;
     codeStep.hidden = false;
     codeInput.focus();
   } else {
+    emailInput.hidden = false;
+    sendCodeBtn.hidden = false;
     codeStep.hidden = true;
     emailInput.value = '';
     codeInput.value = '';
@@ -125,6 +129,8 @@ sendCodeBtn.addEventListener('click', async () => {
   }
 
   await browser.storage.local.set({ pendingEmail: email });
+  emailInput.hidden = true;
+  sendCodeBtn.hidden = true;
   codeStep.hidden = false;
   codeInput.focus();
 });
