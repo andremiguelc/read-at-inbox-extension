@@ -1,3 +1,27 @@
+:root {
+  /* Backgrounds — warm paper tones */
+  --bg-primary: #FFFDE7;
+  --bg-secondary: #DFCAA0;
+  --bg-accent: #CFB284;
+
+  /* Text — warm charcoal, not harsh black */
+  --text-primary: #2D2A26;
+  --text-secondary: #4A4540;
+  --text-muted: #6B5D4D;
+
+  /* Interactive */
+  --action-primary: #2D2A26;
+  --action-hover: #3D3530;
+
+  /* Borders */
+  --border: #CFB284;
+  --border-subtle: #E5D9C3;
+
+  /* Feedback */
+  --success: #4A7C59;
+  --error: #9B4D4D;
+}
+
 * {
   box-sizing: border-box;
   margin: 0;
@@ -5,110 +29,178 @@
 }
 
 body {
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   font-size: 14px;
   line-height: 1.5;
-  color: #1a1a1a;
-  background: #fff;
+  color: var(--text-primary);
+  background: var(--bg-primary);
   min-width: 320px;
   max-width: 400px;
 }
 
 #app {
-  padding: 16px;
+  padding: 20px;
+}
+
+/* ── Brand header ── */
+
+.header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 16px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.header-icon {
+  width: 20px;
+  height: 20px;
+}
+
+.header-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-primary);
+  letter-spacing: -0.01em;
+}
+
+/* ── Article preview ── */
+
+#preview {
+  margin-bottom: 14px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--border-subtle);
 }
 
 h2 {
-  font-size: 16px;
+  font-size: 15px;
   font-weight: 600;
+  color: var(--text-primary);
   margin-bottom: 4px;
+  letter-spacing: -0.01em;
+  line-height: 1.3;
 }
 
 p {
-  color: #555;
+  color: var(--text-secondary);
   font-size: 13px;
+  line-height: 1.5;
 }
 
-#preview {
-  margin-bottom: 12px;
-  padding-bottom: 12px;
-  border-bottom: 1px solid #eee;
-}
+/* ── Inputs ── */
 
 input {
   width: 100%;
-  padding: 8px 10px;
-  border: 1px solid #ddd;
-  border-radius: 6px;
+  padding: 9px 12px;
+  border: 1.5px solid var(--border);
+  border-radius: 8px;
   font-size: 14px;
+  font-family: inherit;
+  color: var(--text-primary);
+  background: #fff;
   margin-bottom: 8px;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+input::placeholder {
+  color: var(--text-muted);
 }
 
 input:focus {
   outline: none;
-  border-color: #4a90d9;
+  border-color: var(--action-primary);
+  box-shadow: 0 0 0 2px rgba(45, 42, 38, 0.1);
 }
+
+/* ── Buttons — primary ── */
 
 button {
   width: 100%;
-  padding: 8px 12px;
+  padding: 9px 14px;
   border: none;
-  border-radius: 6px;
+  border-radius: 10px;
   font-size: 14px;
   font-weight: 500;
+  font-family: inherit;
   cursor: pointer;
-  background: #4a90d9;
-  color: #fff;
+  background: var(--action-primary);
+  color: var(--bg-primary);
+  transition: background-color 0.2s;
 }
 
 button:hover {
-  background: #3a7bc8;
+  background: var(--action-hover);
 }
 
 button:disabled {
-  background: #ccc;
+  background: var(--bg-secondary);
+  color: var(--text-muted);
   cursor: not-allowed;
 }
 
-#status {
-  margin-top: 12px;
-  padding: 8px 10px;
-  border-radius: 6px;
-  font-size: 13px;
-  background: #e8f5e9;
-  color: #2e7d32;
+/* ── Buttons — secondary (resend, outline style) ── */
+
+#resend-btn {
+  background: transparent;
+  color: var(--text-primary);
+  border: 1.5px solid var(--action-primary);
 }
 
-#error {
-  margin-top: 12px;
-  padding: 8px 10px;
-  border-radius: 6px;
-  font-size: 13px;
-  background: #fbe9e7;
-  color: #c62828;
+#resend-btn:hover {
+  background: var(--action-primary);
+  color: var(--bg-primary);
 }
 
-#loading {
-  text-align: center;
-  color: #888;
-  padding: 20px 0;
-}
+/* ── State sections ── */
 
 #code-step {
   margin-top: 8px;
 }
 
 #already-sent p {
-  color: #2e7d32;
+  color: var(--success);
   margin-bottom: 8px;
+  font-weight: 500;
 }
 
-#resend-btn {
-  background: #f5f5f5;
-  color: #555;
-  border: 1px solid #ddd;
+#ready p {
+  color: var(--text-secondary);
+  margin-bottom: 10px;
 }
 
-#resend-btn:hover {
-  background: #eee;
+#ready strong,
+#already-sent strong {
+  color: var(--text-primary);
+}
+
+/* ── Feedback ── */
+
+#status {
+  margin-top: 12px;
+  padding: 9px 12px;
+  border-radius: 8px;
+  font-size: 13px;
+  background: rgba(74, 124, 89, 0.1);
+  color: var(--success);
+  border: 1px solid rgba(74, 124, 89, 0.2);
+}
+
+#error {
+  margin-top: 12px;
+  padding: 9px 12px;
+  border-radius: 8px;
+  font-size: 13px;
+  background: rgba(155, 77, 77, 0.1);
+  color: var(--error);
+  border: 1px solid rgba(155, 77, 77, 0.2);
+}
+
+/* ── Loading ── */
+
+#loading {
+  text-align: center;
+  color: var(--text-muted);
+  padding: 24px 0;
+  font-size: 13px;
 }
