@@ -1,4 +1,6 @@
-const API_BASE = 'http://localhost:3330';
+const API_BASE = import.meta.env.DEV
+  ? 'http://localhost:3330'
+  : 'https://read-at-inbox-api.daseinn.com';
 
 export default defineBackground(() => {
   browser.runtime.onMessage.addListener((message, _sender, sendResponse) => {

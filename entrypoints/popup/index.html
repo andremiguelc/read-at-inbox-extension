@@ -19,8 +19,10 @@
       <input type="email" id="email-input" placeholder="your@email.com" />
       <button id="send-code-btn">Send verification code</button>
       <div id="code-step" hidden>
+        <p id="code-sent-msg" class="code-sent-msg"></p>
         <input type="text" id="code-input" placeholder="6-digit code" maxlength="6" />
         <button id="verify-btn">Verify</button>
+        <button id="back-btn" type="button">Use a different email</button>
       </div>
     </div>
     <div id="already-sent" hidden>
