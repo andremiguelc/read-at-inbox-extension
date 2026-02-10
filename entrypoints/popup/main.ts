@@ -12,6 +12,8 @@ const sendCodeBtn = $('send-code-btn') as HTMLButtonElement;
 const codeStep = $('code-step');
 const codeInput = $('code-input') as HTMLInputElement;
 const verifyBtn = $('verify-btn') as HTMLButtonElement;
+const backBtn = $('back-btn') as HTMLButtonElement;
+const codeSentMsg = $('code-sent-msg');
 const alreadySentEl = $('already-sent');
 const sentEmailEl = $('sent-email');
 const resendBtn = $('resend-btn') as HTMLButtonElement;
@@ -44,6 +46,7 @@ function showAuthFlow(pendingEmail?: string) {
     emailInput.hidden = true;
     sendCodeBtn.hidden = true;
     codeStep.hidden = false;
+    codeSentMsg.textContent = `Code sent to ${pendingEmail}`;
     codeInput.focus();
   } else {
     emailInput.hidden = false;
@@ -132,7 +135,14 @@ sendCodeBtn.addEventListener('click', async () => {
   emailInput.hidden = true;
   sendCodeBtn.hidden = true;
   codeStep.hidden = false;
+  codeSentMsg.textContent = `Code sent to ${email}`;
   codeInput.focus();
+});
+
+backBtn.addEventListener('click', async () => {
+  await browser.storage.local.remove('pendingEmail');
+  errorEl.hidden = true;
+  showAuthFlow();
 });
 
 verifyBtn.addEventListener('click', async () => {

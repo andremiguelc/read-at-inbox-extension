@@ -158,6 +158,28 @@ button:disabled {
   margin-top: 8px;
 }
 
+.code-sent-msg {
+  font-size: 13px;
+  color: var(--text-muted);
+  margin-bottom: 8px;
+}
+
+#back-btn {
+  margin-top: 6px;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 13px;
+  font-weight: 400;
+  border: none;
+  text-decoration: underline;
+  padding: 4px 0;
+}
+
+#back-btn:hover {
+  color: var(--text-primary);
+  background: transparent;
+}
+
 #already-sent p {
   color: var(--success);
   margin-bottom: 8px;
