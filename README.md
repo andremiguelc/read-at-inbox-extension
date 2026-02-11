@@ -37,6 +37,26 @@ npm run zip      # Zipped for Chrome Web Store upload
 - [WXT](https://wxt.dev) 0.20.13 — extension framework (Vite-based, file-based entrypoints)
 - [@mozilla/readability](https://github.com/mozilla/readability) — article parser (same as Firefox Reader View)
 
+## Chrome Web Store Disclosure
+
+**Single purpose:** Send articles to your email for distraction-free reading.
+
+**Data handling:**
+- Article content is read from the active tab only when you click the extension icon
+- Article content is transmitted to our server over HTTPS solely for email delivery
+- Article content is not stored, logged, or analyzed on our server after delivery
+- Email addresses are collected for authentication and article delivery only
+- No data is sold, shared, or used for secondary purposes (analytics, advertising, AI training, etc.)
+
+**Permissions:**
+- `activeTab` — read the current page's content on-demand (no background access)
+- `storage` — persist login session and sent-article history locally
+- `scripting` — inject the article parser into the active tab when clicked
+
+**Third-party services:** [Resend](https://resend.com) for email delivery only.
+
+See [PRIVACY.md](PRIVACY.md) for the full privacy policy.
+
 ## Project structure
 
 ```
