@@ -1,6 +1,6 @@
-# Read Later
+# Read at Inbox
 
-Chrome extension that parses the current page's article content using Readability.js and sends it to your email via the Read Later API.
+Chrome extension that parses the current page's article content using Readability.js and sends it to your email via the Read at Inbox API.
 
 ## Setup
 

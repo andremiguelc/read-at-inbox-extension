@@ -1,4 +1,4 @@
-# Privacy Policy — Read Later Chrome Extension
+# Privacy Policy — Read at Inbox Chrome Extension
 
 **Last updated:** February 2026
 
