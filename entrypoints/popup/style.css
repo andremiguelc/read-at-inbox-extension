@@ -154,17 +154,8 @@ button:disabled {
 
 /* ── State sections ── */
 
-#code-step {
-  margin-top: 8px;
-}
-
-.code-sent-msg {
-  font-size: 13px;
-  color: var(--text-muted);
-  margin-bottom: 8px;
-}
-
-#back-btn {
+#change-email-btn,
+#ready-change-btn {
   margin-top: 6px;
   background: transparent;
   color: var(--text-muted);
@@ -175,7 +166,8 @@ button:disabled {
   padding: 4px 0;
 }
 
-#back-btn:hover {
+#change-email-btn:hover,
+#ready-change-btn:hover {
   color: var(--text-primary);
   background: transparent;
 }

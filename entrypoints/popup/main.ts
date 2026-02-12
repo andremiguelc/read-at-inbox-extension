@@ -6,25 +6,21 @@ const loadingEl = $('loading');
 const previewEl = $('preview');
 const titleEl = $('article-title');
 const excerptEl = $('article-excerpt');
-const authEl = $('auth');
+const emailStepEl = $('email-step');
 const emailInput = $('email-input') as HTMLInputElement;
-const sendCodeBtn = $('send-code-btn') as HTMLButtonElement;
-const codeStep = $('code-step');
-const codeInput = $('code-input') as HTMLInputElement;
-const verifyBtn = $('verify-btn') as HTMLButtonElement;
-const backBtn = $('back-btn') as HTMLButtonElement;
-const codeSentMsg = $('code-sent-msg');
+const sendBtn = $('send-btn') as HTMLButtonElement;
 const alreadySentEl = $('already-sent');
 const sentEmailEl = $('sent-email');
 const resendBtn = $('resend-btn') as HTMLButtonElement;
+const changeEmailBtn = $('change-email-btn') as HTMLButtonElement;
 const readyEl = $('ready');
 const userEmailEl = $('user-email');
-const sendBtn = $('send-btn') as HTMLButtonElement;
+const readySendBtn = $('ready-send-btn') as HTMLButtonElement;
+const readyChangeBtn = $('ready-change-btn') as HTMLButtonElement;
 const statusEl = $('status');
 const errorEl = $('error');
 
 let currentArticle: any = null;
-let currentToken: string | null = null;
 
 function showError(msg: string) {
   errorEl.textContent = msg;
@@ -38,40 +34,73 @@ function showStatus(msg: string) {
   errorEl.hidden = true;
 }
 
-function showAuthFlow(pendingEmail?: string) {
-  authEl.hidden = false;
+function showEmailInput() {
+  emailStepEl.hidden = false;
   readyEl.hidden = true;
-  if (pendingEmail) {
-    emailInput.value = pendingEmail;
-    emailInput.hidden = true;
-    sendCodeBtn.hidden = true;
-    codeStep.hidden = false;
-    codeSentMsg.textContent = `Code sent to ${pendingEmail}`;
-    codeInput.focus();
-  } else {
-    emailInput.hidden = false;
-    sendCodeBtn.hidden = false;
-    codeStep.hidden = true;
-    emailInput.value = '';
-    codeInput.value = '';
-  }
+  alreadySentEl.hidden = true;
+  emailInput.focus();
 }
 
 function showReadyState(email: string) {
-  authEl.hidden = true;
+  emailStepEl.hidden = true;
   readyEl.hidden = false;
   alreadySentEl.hidden = true;
   userEmailEl.textContent = email;
 }
 
 function showAlreadySent(email: string) {
-  authEl.hidden = true;
+  emailStepEl.hidden = true;
   readyEl.hidden = true;
   alreadySentEl.hidden = false;
   sentEmailEl.textContent = email;
 }
 
+async function doSend(email: string, btn: HTMLButtonElement) {
+  if (!currentArticle || !email) return;
+
+  btn.disabled = true;
+  btn.textContent = 'Sending...';
+  errorEl.hidden = true;
+  statusEl.hidden = true;
+
+  const result = await browser.runtime.sendMessage({
+    type: 'SEND_ARTICLE',
+    article: currentArticle,
+    toEmail: email,
+  });
+
+  btn.disabled = false;
+  btn.textContent = 'Send to my email';
+
+  if (result.error) {
+    showError(result.error);
+    return;
+  }
+
+  // Save email for next time
+  await browser.storage.local.set({ email });
+
+  // Track this article as sent
+  const { sentArticles = {} } = await browser.storage.local.get('sentArticles') as {
+    sentArticles?: Record<string, string>;
+  };
+  sentArticles[currentArticle.url] = new Date().toISOString();
+  await browser.storage.local.set({ sentArticles });
+
+  showStatus('Article sent! Check your inbox.');
+  showAlreadySent(email);
+}
+
 async function init() {
+  // Check config first
+  const config = await browser.runtime.sendMessage({ type: 'GET_CONFIG' });
+
+  if (!config.configured) {
+    loadingEl.hidden = true;
+    showError('Extension not configured. Set WXT_RESEND_API_KEY and WXT_FROM_EMAIL in your .env file and rebuild.');
+    return;
+  }
+
   // Parse the current page's article
   const parseResult = await browser.runtime.sendMessage({ type: 'PARSE_ARTICLE' });
 
@@ -87,128 +116,55 @@ async function init() {
   excerptEl.textContent = currentArticle.excerpt || '';
   previewEl.hidden = false;
 
-  // Check for existing auth
-  const stored = await browser.storage.local.get(['token', 'email', 'pendingEmail', 'sentArticles']) as {
-    token?: string;
+  // Check for saved email
+  const stored = await browser.storage.local.get(['email', 'sentArticles']) as {
     email?: string;
-    pendingEmail?: string;
     sentArticles?: Record<string, string>;
   };
 
-  // Check if this article was already sent
-  const articleUrl = currentArticle.url;
-  if (stored.token && stored.email && stored.sentArticles?.[articleUrl]) {
-    currentToken = stored.token;
-    showAlreadySent(stored.email);
-    return;
-  }
-
-  if (stored.token && stored.email) {
-    currentToken = stored.token;
+  if (stored.email) {
+    // Check if this article was already sent
+    if (stored.sentArticles?.[currentArticle.url]) {
+      showAlreadySent(stored.email);
+      return;
+    }
     showReadyState(stored.email);
-  } else if (stored.pendingEmail) {
-    showAuthFlow(stored.pendingEmail);
   } else {
-    showAuthFlow();
+    showEmailInput();
   }
 }
 
-sendCodeBtn.addEventListener('click', async () => {
+// Email input → send
+sendBtn.addEventListener('click', () => {
   const email = emailInput.value.trim();
   if (!email) return;
-
-  sendCodeBtn.disabled = true;
-  sendCodeBtn.textContent = 'Sending...';
-  errorEl.hidden = true;
-
-  const result = await browser.runtime.sendMessage({ type: 'SEND_CODE', email });
-
-  sendCodeBtn.disabled = false;
-  sendCodeBtn.textContent = 'Send verification code';
-
-  if (result.error) {
-    showError(result.error);
-    return;
-  }
-
-  await browser.storage.local.set({ pendingEmail: email });
-  emailInput.hidden = true;
-  sendCodeBtn.hidden = true;
-  codeStep.hidden = false;
-  codeSentMsg.textContent = `Code sent to ${email}`;
-  codeInput.focus();
+  doSend(email, sendBtn);
 });
 
-backBtn.addEventListener('click', async () => {
-  await browser.storage.local.remove('pendingEmail');
-  errorEl.hidden = true;
-  showAuthFlow();
+// Ready state → send
+readySendBtn.addEventListener('click', async () => {
+  const { email } = await browser.storage.local.get('email') as { email?: string };
+  if (!email) return;
+  doSend(email, readySendBtn);
 });
 
-verifyBtn.addEventListener('click', async () => {
-  const email = emailInput.value.trim();
-  const code = codeInput.value.trim();
-  if (!email || !code) return;
-
-  verifyBtn.disabled = true;
-  verifyBtn.textContent = 'Verifying...';
-  errorEl.hidden = true;
-
-  const result = await browser.runtime.sendMessage({ type: 'VERIFY_CODE', email, code });
-
-  verifyBtn.disabled = false;
-  verifyBtn.textContent = 'Verify';
-
-  if (result.error) {
-    showError(result.error);
-    return;
-  }
-
-  currentToken = result.token;
-  await browser.storage.local.remove('pendingEmail');
-  showReadyState(email);
-});
-
+// Resend from "already sent" state
 resendBtn.addEventListener('click', async () => {
-  const stored = await browser.storage.local.get('email') as { email?: string };
-  if (stored.email) {
-    showReadyState(stored.email);
-  }
+  const { email } = await browser.storage.local.get('email') as { email?: string };
+  if (email) showReadyState(email);
 });
 
-sendBtn.addEventListener('click', async () => {
-  if (!currentArticle || !currentToken) return;
-
-  sendBtn.disabled = true;
-  sendBtn.textContent = 'Sending...';
+// "Use a different email" from already-sent or ready state
+changeEmailBtn.addEventListener('click', () => {
   errorEl.hidden = true;
   statusEl.hidden = true;
+  showEmailInput();
+});
 
-  const result = await browser.runtime.sendMessage({
-    type: 'SEND_ARTICLE',
-    article: currentArticle,
-    token: currentToken,
-  });
-
-  sendBtn.disabled = false;
-  sendBtn.textContent = 'Send to my email';
-
-  if (result.error) {
-    showError(result.error);
-    if (result.authExpired) {
-      currentToken = null;
-      showAuthFlow();
-    }
-    return;
-  }
-
-  // Track this article as sent
-  const { sentArticles = {} } = await browser.storage.local.get('sentArticles') as { sentArticles?: Record<string, string> };
-  sentArticles[currentArticle.url] = new Date().toISOString();
-  await browser.storage.local.set({ sentArticles });
-
-  showStatus('Article sent! Check your inbox.');
-  showAlreadySent((await browser.storage.local.get('email') as { email: string }).email);
+readyChangeBtn.addEventListener('click', () => {
+  errorEl.hidden = true;
+  statusEl.hidden = true;
+  showEmailInput();
 });
 
 init();
