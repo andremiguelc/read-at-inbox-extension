@@ -6,6 +6,7 @@ export default defineConfig({
     version: '1.0.0',
     description: 'Send articles to your email for distraction-free reading.',
     permissions: ['activeTab', 'storage', 'scripting'],
+    host_permissions: ['https://api.resend.com/*'],
   },
   dev: {
     server: {

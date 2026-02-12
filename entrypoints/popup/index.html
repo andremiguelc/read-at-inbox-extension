@@ -15,23 +15,19 @@
       <h2 id="article-title"></h2>
       <p id="article-excerpt"></p>
     </div>
-    <div id="auth" hidden>
+    <div id="email-step" hidden>
       <input type="email" id="email-input" placeholder="your@email.com" />
-      <button id="send-code-btn">Send verification code</button>
-      <div id="code-step" hidden>
-        <p id="code-sent-msg" class="code-sent-msg"></p>
-        <input type="text" id="code-input" placeholder="6-digit code" maxlength="6" />
-        <button id="verify-btn">Verify</button>
-        <button id="back-btn" type="button">Use a different email</button>
-      </div>
+      <button id="send-btn">Send to my email</button>
     </div>
     <div id="already-sent" hidden>
       <p>Already sent to <strong id="sent-email"></strong></p>
       <button id="resend-btn">Send again</button>
+      <button id="change-email-btn" type="button">Use a different email</button>
     </div>
     <div id="ready" hidden>
       <p>Sending to <strong id="user-email"></strong></p>
-      <button id="send-btn">Send to my email</button>
+      <button id="ready-send-btn">Send to my email</button>
+      <button id="ready-change-btn" type="button">Use a different email</button>
     </div>
     <div id="status" hidden></div>
     <div id="error" hidden></div>

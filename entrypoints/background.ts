@@ -1,6 +1,7 @@
-const API_BASE = import.meta.env.DEV
-  ? 'http://localhost:3330'
-  : 'https://read-at-inbox-api.daseinn.com';
+import { renderArticleEmail } from '@/lib/emailTemplate';
+
+const RESEND_API_KEY = import.meta.env.WXT_RESEND_API_KEY ?? '';
+const FROM_EMAIL = import.meta.env.WXT_FROM_EMAIL ?? '';
 
 export default defineBackground(() => {
   browser.runtime.onMessage.addListener((message, _sender, sendResponse) => {
@@ -10,18 +11,15 @@ export default defineBackground(() => {
     }
 
     if (message.type === 'SEND_ARTICLE') {
-      sendArticle(message.article, message.token).then(sendResponse);
+      sendArticle(message.article, message.toEmail).then(sendResponse);
       return true;
     }
 
-    if (message.type === 'SEND_CODE') {
-      sendVerificationCode(message.email).then(sendResponse);
-      return true;
-    }
-
-    if (message.type === 'VERIFY_CODE') {
-      verifyCode(message.email, message.code).then(sendResponse);
-      return true;
+    if (message.type === 'GET_CONFIG') {
+      sendResponse({
+        configured: Boolean(RESEND_API_KEY && FROM_EMAIL),
+      });
+      return false;
     }
   });
 });
@@ -44,62 +42,62 @@ async function parseCurrentTab() {
   }
 }
 
-async function sendArticle(article: any, token: string) {
+async function sendArticle(article: any, toEmail: string) {
+  if (!RESEND_API_KEY || !FROM_EMAIL) {
+    return { error: 'Extension not configured. Set WXT_RESEND_API_KEY and WXT_FROM_EMAIL in your .env file and rebuild.' };
+  }
+
+  if (!toEmail) {
+    return { error: 'No destination email provided' };
+  }
+
+  const title = typeof article.title === 'string' ? article.title.trim() : '';
+  const content = typeof article.content === 'string' ? article.content.trim() : '';
+  const url = typeof article.url === 'string' ? article.url.trim() : '';
+
+  if (!title || !content || !url) {
+    return { error: 'Missing article data' };
+  }
+
+  const MAX_CONTENT_LENGTH = 500_000;
+  if (content.length > MAX_CONTENT_LENGTH) {
+    return { error: 'Article content too large' };
+  }
+
+  const { text, html } = renderArticleEmail({
+    title,
+    content,
+    url,
+    author: article.byline || undefined,
+    excerpt: article.excerpt || undefined,
+    siteName: article.siteName || undefined,
+  });
+
+  const subject = `Your saved article: ${title}`;
+
   try {
-    const res = await fetch(`${API_BASE}/api/send-article`, {
+    const res = await fetch('https://api.resend.com/emails', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        'Authorization': `Bearer ${token}`,
+        'Authorization': `Bearer ${RESEND_API_KEY}`,
       },
-      body: JSON.stringify(article),
+      body: JSON.stringify({
+        from: FROM_EMAIL,
+        to: toEmail,
+        subject,
+        html,
+        text,
+      }),
     });
+
     if (!res.ok) {
-      if (res.status === 401) {
-        await browser.storage.local.remove(['token', 'email']);
-        return { error: 'Session expired. Please sign in again.', authExpired: true };
-      }
       const data = await res.json().catch(() => ({}));
-      return { error: data.error || 'Failed to send article' };
+      return { error: data.message || `Resend API error (${res.status})` };
     }
+
     return { success: true };
   } catch {
-    return { error: 'Network error' };
-  }
-}
-
-async function sendVerificationCode(email: string) {
-  try {
-    const res = await fetch(`${API_BASE}/api/auth/send-code`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email }),
-    });
-    if (!res.ok) {
-      const data = await res.json().catch(() => ({}));
-      return { error: data.error || 'Failed to send code' };
-    }
-    return { success: true };
-  } catch {
-    return { error: 'Network error' };
-  }
-}
-
-async function verifyCode(email: string, code: string) {
-  try {
-    const res = await fetch(`${API_BASE}/api/auth/verify`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email, code }),
-    });
-    if (!res.ok) {
-      const data = await res.json().catch(() => ({}));
-      return { error: data.error || 'Invalid code' };
-    }
-    const data = await res.json();
-    await browser.storage.local.set({ token: data.token, email });
-    return { success: true, token: data.token };
-  } catch {
-    return { error: 'Network error' };
+    return { error: 'Network error — could not reach Resend API' };
   }
 }
